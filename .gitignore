@@ -1,0 +1,9 @@
+data/
+_shots/
+_tools/
+_test-*/
+node_modules/
+current-url.txt
+当前地址.txt
+*.zip
+*.log

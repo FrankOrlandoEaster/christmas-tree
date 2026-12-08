@@ -1,0 +1,14 @@
+{
+  "name": "christmas-message-tree",
+  "version": "1.0.0",
+  "private": true,
+  "description": "圣诞留言树：创建一棵属于自己的圣诞树，朋友们的祝福会挂上树梢",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node build.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

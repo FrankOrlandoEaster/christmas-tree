@@ -1,0 +1,206 @@
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="sky" aria-hidden="true">
+  <div class="moon"></div>
+  <div class="hill hill-1"></div>
+  <div class="hill hill-2"></div>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<header class="topbar">
+  <button id="styleToggle" class="pill-btn" type="button" title="切换画风">
+    <span class="ico" id="styleIco">🎨</span>
+    <span id="styleText">卡通画风</span>
+  </button>
+  <div class="top-right">
+    <button id="musicBtn" class="icon-btn" type="button" title="背景音乐" aria-label="背景音乐">♪</button>
+    <button id="soundBtn" class="icon-btn is-on" type="button" title="音效" aria-label="音效">🔔</button>
+    <button id="adminBtn" class="icon-btn hidden" type="button" title="查看全部留言" aria-label="查看全部留言">📋</button>
+    <button id="shareTopBtn" class="icon-btn hidden" type="button" title="分享这棵树" aria-label="分享这棵树">↗</button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ================= 视图：创建 ================= -->
+  <section id="viewCreate" class="view is-active">
+    <div class="hero">
+      <h1 class="hero-title">造一棵属于你的<br>圣诞树</h1>
+      <p class="hero-sub">挑一个头像挂在树顶当星星，写下名字，就得到一棵属于你的树。把链接发出去，朋友们写下的祝福会一颗一颗挂上来。</p>
+    </div>
+
+    <div class="create-grid">
+
+    <div class="stage create-stage">
+      <div class="stage-top">
+        <div class="tree-title" id="createTitle">你的圣诞树</div>
+        <div class="tree-meta"><b>0</b> 颗圣诞球</div>
+      </div>
+      <div class="tree-box">
+        <div class="tree-holder" id="createTreeHolder">
+          <div class="star-holder" id="createStar">
+            <div class="star-avatar" id="createStarAvatar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel create-panel">
+      <div class="field-label"><span>① 挑一个形象</span><span class="muted" id="createPickedName">还没选</span></div>
+      <div class="avatar-grid" id="createAvatars"></div>
+
+      <div class="field-label"><span>② 你的名字</span><span class="muted">会显示在树顶星星下</span></div>
+      <input id="hostName" class="input" type="text" maxlength="12" placeholder="比如：小林" autocomplete="off">
+
+      <button id="createBtn" class="btn btn-primary btn-block" type="button">生成我的圣诞树</button>
+      <p class="tip">生成后你会拿到两个链接：<b>分享链接</b>发给朋友来挂球；<b>树主链接</b>只有你能打开，可以查看所有人的留言。树主链接请自己存好。</p>
+    </div>
+
+    </div>
+  </section>
+
+  <!-- ================= 视图：圣诞树 ================= -->
+  <section id="viewTree" class="view">
+    <div id="demoBanner" class="demo-banner hidden">
+      <span>!</span><span>当前是预览模式：留言只保存在这台设备的浏览器里，接上后端服务后即可多人同步。</span>
+    </div>
+
+    <div class="stage">
+      <div class="stage-top">
+        <div class="tree-title" id="treeTitle">圣诞树</div>
+        <div class="tree-meta"><b id="treeCount">0</b> 颗圣诞球</div>
+      </div>
+      <div class="tree-box">
+        <div class="tree-holder" id="treeHolder">
+          <div class="star-holder" id="treeStar">
+            <div class="star-avatar" id="treeStarAvatar"></div>
+          </div>
+          <div class="balls-layer" id="ballsLayer"></div>
+          <div class="fly-layer" id="flyLayer"></div>
+        </div>
+      </div>
+      <div class="stage-bottom">
+        <button id="lightBtn" class="btn btn-gold hidden" type="button">✦ 点亮圣诞树</button>
+        <button id="shareBtn" class="btn btn-ghost" type="button">分享这棵树</button>
+      </div>
+    </div>
+
+    <div class="panel msg-panel" id="msgPanel">
+      <div class="msg-head">
+        <h2>挂一颗属于你的圣诞球</h2>
+        <p class="muted">挑个形象、写下想说的话，它会飞上树，占一个不会被别人拿走的位置。</p>
+      </div>
+
+      <div class="field-label"><span>你的形象</span><span class="muted" id="msgPickedName">还没选</span></div>
+      <div class="avatar-grid avatar-grid-sm" id="msgAvatars"></div>
+
+      <div class="field-label"><span>你的名字</span><span class="muted">最多 12 个字</span></div>
+      <input id="msgName" class="input" type="text" maxlength="12" placeholder="怎么称呼你" autocomplete="off">
+
+      <div class="field-label"><span>你和树主的关系</span><span class="muted" id="idPickedName">朋友</span></div>
+      <div class="identity-row" id="identityRow"></div>
+
+      <div class="field-label">
+        <span>想说的话</span>
+        <button id="diceBtn" class="link-btn" type="button">✎ 帮我写一句</button>
+      </div>
+      <textarea id="msgText" class="input textarea" maxlength="80" placeholder="写一句祝福吧，会挂在树上给所有人看到…"></textarea>
+      <div class="counter"><span id="charCount">0</span>/80</div>
+
+      <button id="sendBtn" class="btn btn-primary btn-block" type="button">挂到圣诞树上</button>
+    </div>
+  </section>
+
+  <!-- ================= 视图：出错了 ================= -->
+  <section id="viewError" class="view">
+    <div class="panel" style="max-width:520px;margin:12vh auto;text-align:center">
+      <div style="font-size:40px;margin-bottom:10px">🎄</div>
+      <h2 style="margin:0 0 8px;font-size:19px">这棵树找不到了</h2>
+      <p class="muted" style="line-height:1.8;margin:0 0 18px" id="errorText">链接可能已经失效了。</p>
+      <a class="btn btn-primary" href="#/" style="text-decoration:none">去造一棵自己的圣诞树</a>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= 弹层：欢迎 ================= -->
+<div class="modal" id="welcomeModal">
+  <div class="modal-card">
+    <div style="display:flex;gap:14px;align-items:center;margin-bottom:14px">
+      <div class="av" id="welcomeAvatar" style="flex:none;width:56px;height:56px;border-radius:50%;overflow:hidden;background:#0d2438"></div>
+      <div>
+        <h3 style="margin:0;font-size:17px" id="welcomeTitle">邀请你挂一颗圣诞球</h3>
+        <p style="margin:5px 0 0;font-size:12.5px;color:var(--ink-3)" id="welcomeSub">树上已经挂了一些祝福</p>
+      </div>
+    </div>
+    <p style="font-size:13.5px;line-height:1.85;color:var(--ink-2);margin:0 0 18px">
+      在下面挑一个自己喜欢的形象，写下名字和想说的话，它就会变成一颗圣诞球飞到树上——每个人都会占到一个独一无二的位置。
+    </p>
+    <button class="btn btn-primary btn-block" id="welcomeGo" type="button" style="margin-top:0">开始挂球</button>
+  </div>
+</div>
+
+<!-- ================= 弹层：留言详情 ================= -->
+<div class="modal" id="msgModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h3>这颗圣诞球</h3>
+        <p>圣诞树上的第 <span id="mdSlot">1</span> 颗球</p>
+      </div>
+      <button class="close-btn" data-close="msgModal" type="button">✕</button>
+    </div>
+    <div class="msg-detail">
+      <div class="av" id="mdAvatar"></div>
+      <div style="flex:1;min-width:0">
+        <div class="who"><span id="mdName">—</span><span class="badge" id="mdBadge">朋友</span></div>
+        <p class="body" id="mdText"></p>
+        <div class="meta" id="mdMeta"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 弹层：分享 ================= -->
+<div class="modal" id="shareModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h3>分享这棵圣诞树</h3>
+        <p>把链接发给朋友，他们就能来挂球</p>
+      </div>
+      <button class="close-btn" data-close="shareModal" type="button">✕</button>
+    </div>
+    <div class="share-links" id="shareLinks"></div>
+    <div class="qr-wrap" id="shareQr"></div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="mini-btn primary" id="makeCardBtn" type="button">生成分享卡片</button>
+      <button class="mini-btn" id="copyAllBtn" type="button">复制邀请文案</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 弹层：树主后台 ================= -->
+<div class="modal" id="adminModal">
+  <div class="modal-card wide">
+    <div class="modal-head">
+      <div>
+        <h3>全部留言</h3>
+        <p>只有树主链接能打开这里 · 点「定位」可以看它在树上哪一颗</p>
+      </div>
+      <button class="close-btn" data-close="adminModal" type="button">✕</button>
+    </div>
+    <div class="admin-stats" id="adminStats"></div>
+    <div class="admin-toolbar">
+      <input id="adminSearch" class="input" type="text" placeholder="搜索名字或留言内容">
+      <button class="mini-btn" id="adminFilterAll" type="button">全部</button>
+      <button class="mini-btn" id="adminCopy" type="button">复制全部</button>
+      <button class="mini-btn" id="adminCsv" type="button">下载 CSV</button>
+    </div>
+    <div class="admin-list" id="adminList"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="boot-note" id="bootNote">正在装点圣诞树…</div>
+<input type="file" id="hiddenFile" accept="image/*" class="hidden">
+<canvas id="cardCanvas" class="hidden"></canvas>
