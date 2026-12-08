@@ -5,10 +5,16 @@
 | 用途 | 地址 |
 | --- | --- |
 | 首页（建树） | https://frank-christmas-tree.netlify.app |
-| 示例树分享 | https://frank-christmas-tree.netlify.app/#/t/5qv3kfz6 |
-| 示例树树主后台 | https://frank-christmas-tree.netlify.app/#/t/5qv3kfz6/a/5rs6qgfqgyc76yrpjhbm |
+| 站点显示名 | Frank's Christmas Tree |
 
 固定域名，不会变；不需要你家电脑开机；手机 4G 直接可访问。
+
+每建一棵树会生成两条链接：
+
+```
+分享链接（发给朋友）：/#/t/<树id>
+树主链接（只给自己）：/#/t/<树id>/a/<管理密钥>
+```
 
 ## 架构
 
@@ -23,10 +29,23 @@
 - 路由：`netlify.toml` 把 `/api/*` 转给函数，其余走单页兜底
 - 数据：Supabase 项目 `xmas-tree`，表 `xmas_state`
 
-## 为什么数据不会被清掉
+## 时间锁：留言封存到 12 月 25 日 00:00
 
-Netlify 的函数实例是临时的，容器随时销毁——但我们的数据**不在容器里**。
-每次请求都从 Supabase 读最新数据，改完立刻写回，所以实例销毁、重新部署、平台重置都不影响留言。
+- 常量在 `netlify/functions/api.js` 与 `server.js` 顶部：
+  `REVEAL_AT = Date.parse(process.env.REVEAL_AT || '2026-12-25T00:00:00+08:00')`
+- 未到揭晓时间时：
+  - 公开视图（`GET /api/trees/:id`）**根本不返回 `text` 字段**，只给 `id / name / identity / avatar / slot / createdAt / chars / locked`
+  - 树主视图（`GET /api/trees/:id/admin`）返回 `text: ''`、`locked: true`，另给 `chars`（字数）、`loc`（IP 归属地）、`ip`（掩码，如 `112.45.*.*`）
+  - CSV 导出直接 403
+- 到点后同一批接口自动放开正文，页面靠 1 秒轮询检测到 `revealed` 变化自动重渲染，不用手动刷新
+- 想临时提前揭晓：Netlify 环境变量里加 `REVEAL_AT=2026-12-20T00:00:00+08:00` 后重新部署；本地版直接改环境变量即可
+
+## IP 归属地
+
+- 留言写入时由服务端根据 `x-nf-client-connection-ip`（本地版取 `x-forwarded-for` / socket）解析
+- 调用 `http://ip-api.com/json/<ip>?fields=status,country,regionName,city&lang=zh-CN`，2.5 秒超时，内存缓存同一 IP，内网地址记作「内网」
+- 存的是「国家 省 城市」，不是精确坐标；原始 IP 只做掩码保存（前两段保留）
+- 解析失败不影响留言，`loc` 为空
 
 ## 环境变量（Netlify 站点设置里已配好）
 
@@ -47,13 +66,20 @@ $env:NETLIFY_AUTH_TOKEN="<你的 Netlify 令牌>"
 npx netlify-cli deploy --prod --dir public --functions netlify/functions --site 761771c7-7bd7-4234-ab29-fdd5ba69ada6
 ```
 
+注意两点（都踩过）：
+
+1. 用 `Start-Process cmd /c "... > 日志 2>&1"` 跑，直接在管道里收输出会卡住
+2. `npx` 第一次会问 `Ok to proceed?`，加 `--yes`，或者直接用 npx 缓存里的 `node ...\_npx\<hash>\node_modules\netlify-cli\bin\run.js` 跑，路径带空格必须整体加引号
+
 ## 数据备份
 
-- 树主链接里有「导出 CSV」按钮，可随时下载全部留言
+- 树主链接里有「导出 CSV」按钮（揭晓后才可用），可随时下载全部留言
 - Supabase 后台 → Table Editor → `xmas_state` → 右上角可导出
+- 清空所有树（慎用）：把 `payload` 改成 `{"trees":{}}` 即可，见 `_tools/test-reveal.js` 里的 reset 写法
 
 ## 已知限制
 
 - Netlify 免费额度：函数每月 12.5 万次调用、100 小时运行时间，一个小站完全用不完
 - 页面右下角有 `Powered by Netlify` 徽标（免费版自带）
 - 两个并发请求同时写，理论上可能丢一条（读-改-写模型）；日常使用几乎不会遇到
+- 树、留言都只能删除留言，没有「删整棵树」的接口（需要清数据只能走上面那条重置）

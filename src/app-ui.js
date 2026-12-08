@@ -377,7 +377,60 @@
     $('#treeStarAvatar').innerHTML = App.avatarSVG(tree.hostAvatar, state.pixel);
     renderBalls(tree);
     updateLightBtn();
-    document.title = '给 ' + tree.hostName + ' 的圣诞树 · 圣诞留言树';
+    document.title = '给 ' + tree.hostName + ' 的圣诞树 · Frank\'s Christmas Tree';
+  }
+
+  /* ==================== 揭晓倒计时 ==================== */
+  var revealTimer = null;
+
+  function countdownText(until) {
+    var ms = until - Date.now();
+    if (ms <= 0) return '已揭晓';
+    var s = Math.floor(ms / 1000);
+    var d = Math.floor(s / 86400); s -= d * 86400;
+    var h = Math.floor(s / 3600); s -= h * 3600;
+    var m = Math.floor(s / 60); s -= m * 60;
+    if (d > 0) return d + ' 天 ' + h + ' 小时';
+    if (h > 0) return h + ' 小时 ' + m + ' 分';
+    if (m > 0) return m + ' 分 ' + s + ' 秒';
+    return s + ' 秒';
+  }
+
+  function applyRevealUI(tree) {
+    var host = !!state.isHost;
+    $('#msgPanel').classList.toggle('hidden', host);
+    $('#hostPanel').classList.toggle('hidden', !host);
+    if (host) {
+      $('#hostCount').textContent = tree.messages.length;
+      $('#hostTitle').textContent = tree.hostName + ' 的圣诞树';
+      $('#treeTitle').textContent = tree.hostName + ' 的圣诞树';
+      $('#hostOpenList').textContent = '查看全部留言（' + tree.messages.length + '）';
+      $('#hostLock').classList.toggle('hidden', !!tree.revealed);
+    }
+    tickReveal();
+  }
+
+  function tickReveal() {
+    if (revealTimer) { clearInterval(revealTimer); revealTimer = null; }
+    var t = state.tree;
+    if (!t || !t.revealAt) return;
+    function upd() {
+      var line = $('#lockLine');
+      var days = $('#hostDays');
+      if (t.revealed) {
+        line.classList.add('hidden');
+        $('#hostLock').classList.add('hidden');
+        if (days) days.textContent = '已揭晓';
+        if (revealTimer) { clearInterval(revealTimer); revealTimer = null; }
+        return;
+      }
+      var txt = countdownText(t.revealAt);
+      line.classList.remove('hidden');
+      line.innerHTML = '🔒 留言正文将在 <b>' + txt + '</b> 后揭晓';
+      if (days) days.textContent = txt;
+    }
+    upd();
+    if (!t.revealed) revealTimer = setInterval(upd, 1000);
   }
 
   function updateLightBtn() {
@@ -463,7 +516,10 @@
     var badge = $('#mdBadge');
     badge.textContent = idt.label;
     badge.style.setProperty('--c', idt.color);
-    $('#mdText').textContent = m.text;
+    $('#mdText').innerHTML = m.locked
+      ? '<span style="color:var(--ink-3)">🔒 这颗球还封着 · 写了 ' + (m.chars || 0) +
+        ' 个字 · 12 月 25 日 00:00 一起揭晓</span>'
+      : esc(m.text || '');
     $('#mdAvatar').innerHTML = App.avatarSVG(m.avatar, state.pixel);
     $('#mdMeta').textContent = fmtTime(m.createdAt);
     openModal('msgModal');
@@ -802,6 +858,14 @@
     openModal('adminModal');
     Store.adminGet(state.tree.id, state.adminKey).then(function (d) {
       adminData = d;
+      var lockBtn = !d.revealed;
+      $('#adminCopy').disabled = lockBtn;
+      $('#adminCsv').disabled = lockBtn;
+      $('#adminCopy').title = lockBtn ? '12 月 25 日 00:00 揭晓后可复制' : '';
+      $('#adminCsv').title = lockBtn ? '12 月 25 日 00:00 揭晓后可导出' : '';
+      $('#adminModal').querySelector('.modal-head p').textContent = d.revealed
+        ? '只有树主链接能打开这里 · 点「定位」可以看它在树上哪一颗'
+        : '只有树主链接能打开这里 · 留言正文将在 12 月 25 日 00:00 揭晓，现在只能看到谁来了、写了多少字';
       renderAdmin();
     }).catch(function (e) {
       $('#adminList').innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
@@ -815,6 +879,9 @@
     var counts = {};
     msgs.forEach(function (m) { counts[m.identity] = (counts[m.identity] || 0) + 1; });
     var stats = '<div class="stat"><div class="n">' + msgs.length + '</div><div class="k">总留言</div></div>';
+    if (!adminData.revealed) {
+      stats += '<div class="stat"><div class="n" style="color:#ffcf6b">🔒</div><div class="k">未揭晓</div></div>';
+    }
     App.IDENTITIES.forEach(function (it) {
       stats += '<div class="stat"><div class="n" style="color:' + it.color + '">' + (counts[it.key] || 0) + '</div><div class="k">' + it.label + '</div></div>';
     });
@@ -839,8 +906,13 @@
         '<div class="main">' +
         '<div class="row1"><span class="nm">' + esc(m.name) + '</span>' +
         '<span class="badge" style="--c:' + idt.color + '">' + idt.label + '</span></div>' +
-        '<p class="tx">' + esc(m.text) + '</p>' +
-        '<div class="r2"><span>第 ' + (m.slot + 1) + ' 颗球</span><span>' + fmtTime(m.createdAt) + '</span></div>' +
+        '<p class="tx">' + (m.locked
+          ? '<span class="lock-tx">🔒 已封存 · 写了 ' + (m.chars || 0) + ' 个字</span>'
+          : esc(m.text || '')) + '</p>' +
+        '<div class="r2"><span>第 ' + (m.slot + 1) + ' 颗球</span>' +
+        (m.loc ? '<span>📍 ' + esc(m.loc) + '</span>' : '') +
+        (m.ip ? '<span class="mono">' + esc(m.ip) + '</span>' : '') +
+        '<span>' + fmtTime(m.createdAt) + '</span></div>' +
         '</div>' +
         '<div class="acts">' +
         '<button class="icon-mini" data-locate="' + m.id + '" title="在树上定位">◉</button>' +
@@ -886,6 +958,7 @@
 
   function adminCopyAll() {
     if (!adminData) return;
+    if (!adminData.revealed) { toast('留言还没揭晓，12 月 25 日 00:00 之后再来复制'); return; }
     var lines = adminData.messages.slice().sort(function (a, b) { return a.slot - b.slot; }).map(function (m) {
       return '【' + App.identityOf(m.identity).label + '】' + m.name + '：' + m.text + '（' + fmtTime(m.createdAt) + '）';
     });
@@ -894,6 +967,7 @@
 
   function adminCSV() {
     if (!adminData) return;
+    if (!adminData.revealed) { toast('留言还没揭晓，12 月 25 日 00:00 之后再来导出'); return; }
     var rows = [['序号', '名字', '身份', '留言', '挂上时间', '位置编号']];
     adminData.messages.slice().sort(function (a, b) { return a.slot - b.slot; }).forEach(function (m, i) {
       rows.push([i + 1, m.name, App.identityOf(m.identity).label, m.text, fmtTime(m.createdAt), m.slot + 1]);
@@ -1103,7 +1177,7 @@
       state.adminKey = null;
       $('#adminBtn').classList.add('hidden');
       $('#shareTopBtn').classList.add('hidden');
-      document.title = '圣诞留言树 · 造一棵属于你的树';
+      document.title = 'Frank\'s Christmas Tree · 造一棵属于你的树';
       showView('create');
       renderCreatePreview();
       stopPolling();
@@ -1119,6 +1193,7 @@
       renderTree(tree);
       $('#adminBtn').classList.toggle('hidden', !state.isHost);
       $('#shareTopBtn').classList.remove('hidden');
+      applyRevealUI(tree);
       $('#demoBanner').classList.toggle('hidden', !state.demo);
       startPolling();
 
@@ -1147,13 +1222,15 @@
       if (document.hidden || !state.tree) return;
       Store.getTree(state.tree.id, state.adminKey).then(function (t) {
         if (!t || !state.tree) return;
-        if (t.messages.length !== state.tree.messages.length) {
+        if (t.messages.length !== state.tree.messages.length || !!t.revealed !== !!state.tree.revealed) {
           var added = t.messages.filter(function (m) {
             return !state.tree.messages.some(function (x) { return x.id === m.id; });
           });
           state.tree.messages = t.messages;
           state.tree.lit = t.lit;
+          state.tree.revealed = t.revealed;
           renderBalls(state.tree);
+          applyRevealUI(state.tree);
           $('#treeCount').textContent = t.messages.length;
           $('#treeHolder').classList.toggle('lit', t.lit);
           updateLightBtn();
@@ -1195,6 +1272,8 @@
     $('#shareBtn').addEventListener('click', openShare);
     $('#shareTopBtn').addEventListener('click', openShare);
     $('#adminBtn').addEventListener('click', openAdmin);
+    $('#hostOpenList').addEventListener('click', openAdmin);
+    $('#hostShareBtn').addEventListener('click', openShare);
     $('#welcomeGo').addEventListener('click', function () {
       closeModal('welcomeModal');
       $('#msgPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });

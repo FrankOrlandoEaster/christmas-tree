@@ -24,7 +24,7 @@
   <!-- ================= 视图：创建 ================= -->
   <section id="viewCreate" class="view is-active">
     <div class="hero">
-      <h1 class="hero-title">造一棵属于你的<br>圣诞树</h1>
+      <h1 class="hero-title"><span class="hero-brand">Frank's Christmas Tree</span>造一棵属于你的<br>圣诞树</h1>
       <p class="hero-sub">挑一个头像挂在树顶当星星，写下名字，就得到一棵属于你的树。把链接发出去，朋友们写下的祝福会一颗一颗挂上来。</p>
     </div>
 
@@ -52,7 +52,7 @@
       <input id="hostName" class="input" type="text" maxlength="12" placeholder="比如：小林" autocomplete="off">
 
       <button id="createBtn" class="btn btn-primary btn-block" type="button">生成我的圣诞树</button>
-      <p class="tip">生成后你会拿到两个链接：<b>分享链接</b>发给朋友来挂球；<b>树主链接</b>只有你能打开，可以查看所有人的留言。树主链接请自己存好。</p>
+      <p class="tip">生成后你会拿到两个链接：<b>分享链接</b>发给朋友来挂球；<b>树主链接</b>只有你能打开，是一个独立的树主页面，能看到树上挂了多少颗球、谁来了、写了多少字。<b>留言正文会封存到 12 月 25 日 00:00 才揭晓</b>，到时候一起亮起来。</p>
     </div>
 
     </div>
@@ -69,6 +69,7 @@
         <div class="tree-title" id="treeTitle">圣诞树</div>
         <div class="tree-meta"><b id="treeCount">0</b> 颗圣诞球</div>
       </div>
+      <div class="lock-line hidden" id="lockLine">🔒 留言正文将在 12 月 25 日 00:00 揭晓</div>
       <div class="tree-box">
         <div class="tree-holder" id="treeHolder">
           <div class="star-holder" id="treeStar">
@@ -82,6 +83,25 @@
         <button id="lightBtn" class="btn btn-gold hidden" type="button">✦ 点亮圣诞树</button>
         <button id="shareBtn" class="btn btn-ghost" type="button">分享这棵树</button>
       </div>
+    </div>
+
+    <!-- 树主专属：独立查看面板 -->
+    <div class="panel host-panel hidden" id="hostPanel">
+      <div class="host-head">
+        <span class="host-tag">树主专享</span>
+        <h2 id="hostTitle">你的圣诞树</h2>
+        <p class="muted" id="hostSub">这个页面只有拿到树主链接的人能打开</p>
+      </div>
+      <div class="host-stats">
+        <div class="hstat"><b id="hostCount">0</b><span>已收到的祝福</span></div>
+        <div class="hstat"><b id="hostDays">—</b><span>距揭晓</span></div>
+      </div>
+      <div class="host-lock" id="hostLock">
+        <div class="host-lock-title">🔒 留言已上锁</div>
+        <div class="host-lock-sub" id="hostLockSub">现在能看到谁来了、写了多少字，正文会在 12 月 25 日 00:00 一起亮起。</div>
+      </div>
+      <button id="hostOpenList" class="btn btn-primary btn-block" type="button">查看全部留言</button>
+      <button id="hostShareBtn" class="btn btn-ghost btn-block" type="button">把分享链接发给朋友</button>
     </div>
 
     <div class="panel msg-panel" id="msgPanel">

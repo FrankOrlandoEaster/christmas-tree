@@ -11,6 +11,39 @@ const SB_TABLE = process.env.SUPABASE_TABLE || 'xmas_state';
 
 const IDENTITIES = ['friend', 'close', 'bestie', 'bro', 'lover'];
 
+/* 揭晓时间：2026-12-25 00:00（北京时间）。在此之前任何人都看不到留言正文，
+   包括树主。时间判断在服务端做，前端改本地时间也没用。 */
+const REVEAL_AT = Date.parse(process.env.REVEAL_AT || '2026-12-25T00:00:00+08:00');
+function revealed() { return Date.now() >= REVEAL_AT; }
+
+/* IP 归属地：写入留言时解析一次并存在记录里 */
+const locCache = new Map();
+function maskIp(ip) {
+  if (!ip) return '';
+  if (ip.indexOf(':') >= 0) return ip.split(':').slice(0, 3).join(':') + ':…';
+  const p = ip.split('.');
+  return p.length === 4 ? p[0] + '.' + p[1] + '.*.*' : ip;
+}
+async function lookupLoc(ip) {
+  if (!ip || ip === 'unknown') return '';
+  if (/^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)) return '内网';
+  if (locCache.has(ip)) return locCache.get(ip);
+  try {
+    const r = await fetch('http://ip-api.com/json/' + encodeURIComponent(ip) +
+      '?fields=status,country,regionName,city&lang=zh-CN', { signal: AbortSignal.timeout(2500) });
+    const j = await r.json();
+    let s = '';
+    if (j && j.status === 'success') {
+      s = [j.country, j.regionName, j.city].filter(Boolean).join(' ');
+    }
+    locCache.set(ip, s);
+    return s;
+  } catch (e) {
+    locCache.set(ip, '');
+    return '';
+  }
+}
+
 /* ---------------- 云端读写 ---------------- */
 function sbHeaders() {
   return {
@@ -84,6 +117,7 @@ function rateOK(ip) {
 }
 
 function publicView(t, isHost) {
+  const open = revealed();
   return {
     id: t.id,
     hostName: t.hostName,
@@ -91,14 +125,20 @@ function publicView(t, isHost) {
     lit: !!t.lit,
     createdAt: t.createdAt,
     isHost: !!isHost,
-    messages: (t.messages || []).map((m) => ({
+    revealed: open,
+    revealAt: REVEAL_AT,
+    messages: (t.messages || []).map((m) => open ? {
       id: m.id, name: m.name, identity: m.identity, avatar: m.avatar,
-      text: m.text, slot: m.slot, createdAt: m.createdAt
-    }))
+      text: m.text, slot: m.slot, createdAt: m.createdAt, chars: (m.text || '').length
+    } : {
+      id: m.id, name: m.name, identity: m.identity, avatar: m.avatar,
+      slot: m.slot, createdAt: m.createdAt, chars: (m.text || '').length, locked: true
+    })
   };
 }
 
 function adminView(t) {
+  const open = revealed();
   return {
     id: t.id,
     hostName: t.hostName,
@@ -106,9 +146,16 @@ function adminView(t) {
     lit: !!t.lit,
     createdAt: t.createdAt,
     isHost: true,
+    revealed: open,
+    revealAt: REVEAL_AT,
     messages: (t.messages || []).map((m) => ({
       id: m.id, name: m.name, identity: m.identity, avatar: m.avatar,
-      text: m.text, slot: m.slot, createdAt: m.createdAt,
+      slot: m.slot, createdAt: m.createdAt,
+      chars: (m.text || '').length,
+      loc: m.loc || '',
+      ip: m.ip || '',
+      text: open ? m.text : '',
+      locked: !open,
       clientId: m.clientId || '', ua: m.ua || ''
     }))
   };
@@ -186,7 +233,8 @@ exports.handler = async (event) => {
 
       /* 挂球 */
       if (seg.length === 3 && seg[2] === 'messages' && method === 'POST') {
-        const ip = (event.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+        const ip = (event.headers['x-nf-client-connection-ip'] ||
+          (event.headers['x-forwarded-for'] || '').split(',')[0] || '').trim() || 'unknown';
         if (!rateOK(ip)) return json(429, { ok: false, error: '挂球太频繁啦，歇一会儿再来' });
 
         const name = clean(body.name, 20);
@@ -201,9 +249,13 @@ exports.handler = async (event) => {
         let slot = 0;
         while (used.has(slot)) slot++;
 
+        const loc = await lookupLoc(ip);
+
         const msg = {
           id: newId(10), name, identity, avatar, text, slot,
           createdAt: Date.now(),
+          ip: maskIp(ip),
+          loc: loc,
           clientId: clean(body.clientId, 40),
           ua: clean(event.headers['user-agent'] || '', 120)
         };
@@ -227,6 +279,7 @@ exports.handler = async (event) => {
       /* 导出 CSV */
       if (seg.length === 3 && seg[2] === 'messages.csv' && method === 'GET') {
         if (key !== tree.adminKey) return json(403, { ok: false, error: '需要树主链接' });
+        if (!revealed()) return json(403, { ok: false, error: '留言要到 12 月 25 日 00:00 才揭晓，届时才能导出' });
         const rows = [['序号', '名字', '身份', '留言', '挂上时间', '位置编号']];
         const label = { friend: '朋友', close: '很好的朋友', bestie: '死党', bro: '兄弟', lover: '对象' };
         tree.messages.slice().sort((a, b) => a.slot - b.slot).forEach((m, i) => {

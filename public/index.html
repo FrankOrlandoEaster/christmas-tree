@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1d33">
-<title>圣诞留言树 · 造一棵属于你的树</title>
+<title>Frank's Christmas Tree · 造一棵属于你的树</title>
 <meta name="description" content="选一个头像、写下名字，生成一棵属于你的圣诞树。朋友们的祝福会一颗一颗挂上树梢，每个人一个独一无二的位置。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
 <style>
@@ -1114,7 +1114,106 @@ html[data-style="pixel"] .star-holder { animation: none; filter: none; }
   0%, 62%  { left: -70%; }
   82%, 100% { left: 130%; }
 }
-html[data-style="pixel"] .btn-primary::after { display: none; }</style>
+html[data-style="pixel"] .btn-primary::after { display: none; }
+/* ==================== 揭晓倒计时 / 树主面板 ==================== */
+.lock-line {
+  margin: -4px 0 12px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(255, 207, 107, .14), rgba(255, 207, 107, .04));
+  border: 1px solid rgba(255, 207, 107, .32);
+  color: #ffe0a3;
+  font-size: 12.5px;
+  letter-spacing: .2px;
+  text-align: center;
+}
+.lock-line b { color: #ffd784; font-weight: 700; }
+
+.host-panel {
+  max-width: 520px;
+  margin: 18px auto 0;
+  padding: 22px 22px 20px;
+  text-align: left;
+}
+.host-head { margin-bottom: 16px; }
+.host-tag {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: .6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #2a1a05;
+  background: linear-gradient(180deg, #ffd98a, #e7ab36);
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.host-head h2 { margin: 0 0 6px; font-size: 19px; }
+.host-head p { margin: 0; font-size: 12.5px; }
+
+.host-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.hstat {
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  text-align: center;
+}
+.hstat b {
+  display: block;
+  font-size: 20px;
+  color: var(--gold);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.hstat span { font-size: 11.5px; color: var(--ink-3); }
+
+.host-lock {
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  background: rgba(255, 207, 107, .06);
+  border: 1px dashed rgba(255, 207, 107, .38);
+}
+.host-lock-title { font-size: 13.5px; font-weight: 700; color: #ffd784; margin-bottom: 5px; }
+.host-lock-sub { font-size: 12px; color: var(--ink-2); line-height: 1.75; }
+
+.lock-tx { color: #ffcf6b; font-size: 12.5px; }
+.mono { font-variant-numeric: tabular-nums; opacity: .75; }
+
+.mini-btn:disabled, .icon-mini:disabled {
+  opacity: .38;
+  cursor: not-allowed;
+}
+
+@media (max-width: 720px) {
+  .host-panel { margin: 14px 12px 0; padding: 18px 16px; }
+  .host-stats { gap: 8px; }
+  .lock-line { font-size: 12px; padding: 8px 10px; }
+}
+
+/* ===== 站名（首页大标题上方的品牌行） ===== */
+.hero-brand {
+  display: block;
+  font-size: clamp(13px, 1.5vw, 16px);
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  background: none;
+  -webkit-text-fill-color: #ffd98a;
+  color: #ffd98a;
+  opacity: .95;
+}
+html[data-style="pixel"] .hero-brand {
+  letter-spacing: 2px;
+  text-shadow: 2px 2px 0 #0a1c30;
+}
+</style>
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -1143,7 +1242,7 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
   <!-- ================= 视图：创建 ================= -->
   <section id="viewCreate" class="view is-active">
     <div class="hero">
-      <h1 class="hero-title">造一棵属于你的<br>圣诞树</h1>
+      <h1 class="hero-title"><span class="hero-brand">Frank's Christmas Tree</span>造一棵属于你的<br>圣诞树</h1>
       <p class="hero-sub">挑一个头像挂在树顶当星星，写下名字，就得到一棵属于你的树。把链接发出去，朋友们写下的祝福会一颗一颗挂上来。</p>
     </div>
 
@@ -1171,7 +1270,7 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
       <input id="hostName" class="input" type="text" maxlength="12" placeholder="比如：小林" autocomplete="off">
 
       <button id="createBtn" class="btn btn-primary btn-block" type="button">生成我的圣诞树</button>
-      <p class="tip">生成后你会拿到两个链接：<b>分享链接</b>发给朋友来挂球；<b>树主链接</b>只有你能打开，可以查看所有人的留言。树主链接请自己存好。</p>
+      <p class="tip">生成后你会拿到两个链接：<b>分享链接</b>发给朋友来挂球；<b>树主链接</b>只有你能打开，是一个独立的树主页面，能看到树上挂了多少颗球、谁来了、写了多少字。<b>留言正文会封存到 12 月 25 日 00:00 才揭晓</b>，到时候一起亮起来。</p>
     </div>
 
     </div>
@@ -1188,6 +1287,7 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
         <div class="tree-title" id="treeTitle">圣诞树</div>
         <div class="tree-meta"><b id="treeCount">0</b> 颗圣诞球</div>
       </div>
+      <div class="lock-line hidden" id="lockLine">🔒 留言正文将在 12 月 25 日 00:00 揭晓</div>
       <div class="tree-box">
         <div class="tree-holder" id="treeHolder">
           <div class="star-holder" id="treeStar">
@@ -1201,6 +1301,25 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
         <button id="lightBtn" class="btn btn-gold hidden" type="button">✦ 点亮圣诞树</button>
         <button id="shareBtn" class="btn btn-ghost" type="button">分享这棵树</button>
       </div>
+    </div>
+
+    <!-- 树主专属：独立查看面板 -->
+    <div class="panel host-panel hidden" id="hostPanel">
+      <div class="host-head">
+        <span class="host-tag">树主专享</span>
+        <h2 id="hostTitle">你的圣诞树</h2>
+        <p class="muted" id="hostSub">这个页面只有拿到树主链接的人能打开</p>
+      </div>
+      <div class="host-stats">
+        <div class="hstat"><b id="hostCount">0</b><span>已收到的祝福</span></div>
+        <div class="hstat"><b id="hostDays">—</b><span>距揭晓</span></div>
+      </div>
+      <div class="host-lock" id="hostLock">
+        <div class="host-lock-title">🔒 留言已上锁</div>
+        <div class="host-lock-sub" id="hostLockSub">现在能看到谁来了、写了多少字，正文会在 12 月 25 日 00:00 一起亮起。</div>
+      </div>
+      <button id="hostOpenList" class="btn btn-primary btn-block" type="button">查看全部留言</button>
+      <button id="hostShareBtn" class="btn btn-ghost btn-block" type="button">把分享链接发给朋友</button>
     </div>
 
     <div class="panel msg-panel" id="msgPanel">
@@ -3343,7 +3462,60 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
     $('#treeStarAvatar').innerHTML = App.avatarSVG(tree.hostAvatar, state.pixel);
     renderBalls(tree);
     updateLightBtn();
-    document.title = '给 ' + tree.hostName + ' 的圣诞树 · 圣诞留言树';
+    document.title = '给 ' + tree.hostName + ' 的圣诞树 · Frank\'s Christmas Tree';
+  }
+
+  /* ==================== 揭晓倒计时 ==================== */
+  var revealTimer = null;
+
+  function countdownText(until) {
+    var ms = until - Date.now();
+    if (ms <= 0) return '已揭晓';
+    var s = Math.floor(ms / 1000);
+    var d = Math.floor(s / 86400); s -= d * 86400;
+    var h = Math.floor(s / 3600); s -= h * 3600;
+    var m = Math.floor(s / 60); s -= m * 60;
+    if (d > 0) return d + ' 天 ' + h + ' 小时';
+    if (h > 0) return h + ' 小时 ' + m + ' 分';
+    if (m > 0) return m + ' 分 ' + s + ' 秒';
+    return s + ' 秒';
+  }
+
+  function applyRevealUI(tree) {
+    var host = !!state.isHost;
+    $('#msgPanel').classList.toggle('hidden', host);
+    $('#hostPanel').classList.toggle('hidden', !host);
+    if (host) {
+      $('#hostCount').textContent = tree.messages.length;
+      $('#hostTitle').textContent = tree.hostName + ' 的圣诞树';
+      $('#treeTitle').textContent = tree.hostName + ' 的圣诞树';
+      $('#hostOpenList').textContent = '查看全部留言（' + tree.messages.length + '）';
+      $('#hostLock').classList.toggle('hidden', !!tree.revealed);
+    }
+    tickReveal();
+  }
+
+  function tickReveal() {
+    if (revealTimer) { clearInterval(revealTimer); revealTimer = null; }
+    var t = state.tree;
+    if (!t || !t.revealAt) return;
+    function upd() {
+      var line = $('#lockLine');
+      var days = $('#hostDays');
+      if (t.revealed) {
+        line.classList.add('hidden');
+        $('#hostLock').classList.add('hidden');
+        if (days) days.textContent = '已揭晓';
+        if (revealTimer) { clearInterval(revealTimer); revealTimer = null; }
+        return;
+      }
+      var txt = countdownText(t.revealAt);
+      line.classList.remove('hidden');
+      line.innerHTML = '🔒 留言正文将在 <b>' + txt + '</b> 后揭晓';
+      if (days) days.textContent = txt;
+    }
+    upd();
+    if (!t.revealed) revealTimer = setInterval(upd, 1000);
   }
 
   function updateLightBtn() {
@@ -3429,7 +3601,10 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
     var badge = $('#mdBadge');
     badge.textContent = idt.label;
     badge.style.setProperty('--c', idt.color);
-    $('#mdText').textContent = m.text;
+    $('#mdText').innerHTML = m.locked
+      ? '<span style="color:var(--ink-3)">🔒 这颗球还封着 · 写了 ' + (m.chars || 0) +
+        ' 个字 · 12 月 25 日 00:00 一起揭晓</span>'
+      : esc(m.text || '');
     $('#mdAvatar').innerHTML = App.avatarSVG(m.avatar, state.pixel);
     $('#mdMeta').textContent = fmtTime(m.createdAt);
     openModal('msgModal');
@@ -3768,6 +3943,14 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
     openModal('adminModal');
     Store.adminGet(state.tree.id, state.adminKey).then(function (d) {
       adminData = d;
+      var lockBtn = !d.revealed;
+      $('#adminCopy').disabled = lockBtn;
+      $('#adminCsv').disabled = lockBtn;
+      $('#adminCopy').title = lockBtn ? '12 月 25 日 00:00 揭晓后可复制' : '';
+      $('#adminCsv').title = lockBtn ? '12 月 25 日 00:00 揭晓后可导出' : '';
+      $('#adminModal').querySelector('.modal-head p').textContent = d.revealed
+        ? '只有树主链接能打开这里 · 点「定位」可以看它在树上哪一颗'
+        : '只有树主链接能打开这里 · 留言正文将在 12 月 25 日 00:00 揭晓，现在只能看到谁来了、写了多少字';
       renderAdmin();
     }).catch(function (e) {
       $('#adminList').innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
@@ -3781,6 +3964,9 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
     var counts = {};
     msgs.forEach(function (m) { counts[m.identity] = (counts[m.identity] || 0) + 1; });
     var stats = '<div class="stat"><div class="n">' + msgs.length + '</div><div class="k">总留言</div></div>';
+    if (!adminData.revealed) {
+      stats += '<div class="stat"><div class="n" style="color:#ffcf6b">🔒</div><div class="k">未揭晓</div></div>';
+    }
     App.IDENTITIES.forEach(function (it) {
       stats += '<div class="stat"><div class="n" style="color:' + it.color + '">' + (counts[it.key] || 0) + '</div><div class="k">' + it.label + '</div></div>';
     });
@@ -3805,8 +3991,13 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
         '<div class="main">' +
         '<div class="row1"><span class="nm">' + esc(m.name) + '</span>' +
         '<span class="badge" style="--c:' + idt.color + '">' + idt.label + '</span></div>' +
-        '<p class="tx">' + esc(m.text) + '</p>' +
-        '<div class="r2"><span>第 ' + (m.slot + 1) + ' 颗球</span><span>' + fmtTime(m.createdAt) + '</span></div>' +
+        '<p class="tx">' + (m.locked
+          ? '<span class="lock-tx">🔒 已封存 · 写了 ' + (m.chars || 0) + ' 个字</span>'
+          : esc(m.text || '')) + '</p>' +
+        '<div class="r2"><span>第 ' + (m.slot + 1) + ' 颗球</span>' +
+        (m.loc ? '<span>📍 ' + esc(m.loc) + '</span>' : '') +
+        (m.ip ? '<span class="mono">' + esc(m.ip) + '</span>' : '') +
+        '<span>' + fmtTime(m.createdAt) + '</span></div>' +
         '</div>' +
         '<div class="acts">' +
         '<button class="icon-mini" data-locate="' + m.id + '" title="在树上定位">◉</button>' +
@@ -3852,6 +4043,7 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
 
   function adminCopyAll() {
     if (!adminData) return;
+    if (!adminData.revealed) { toast('留言还没揭晓，12 月 25 日 00:00 之后再来复制'); return; }
     var lines = adminData.messages.slice().sort(function (a, b) { return a.slot - b.slot; }).map(function (m) {
       return '【' + App.identityOf(m.identity).label + '】' + m.name + '：' + m.text + '（' + fmtTime(m.createdAt) + '）';
     });
@@ -3860,6 +4052,7 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
 
   function adminCSV() {
     if (!adminData) return;
+    if (!adminData.revealed) { toast('留言还没揭晓，12 月 25 日 00:00 之后再来导出'); return; }
     var rows = [['序号', '名字', '身份', '留言', '挂上时间', '位置编号']];
     adminData.messages.slice().sort(function (a, b) { return a.slot - b.slot; }).forEach(function (m, i) {
       rows.push([i + 1, m.name, App.identityOf(m.identity).label, m.text, fmtTime(m.createdAt), m.slot + 1]);
@@ -4069,7 +4262,7 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
       state.adminKey = null;
       $('#adminBtn').classList.add('hidden');
       $('#shareTopBtn').classList.add('hidden');
-      document.title = '圣诞留言树 · 造一棵属于你的树';
+      document.title = 'Frank\'s Christmas Tree · 造一棵属于你的树';
       showView('create');
       renderCreatePreview();
       stopPolling();
@@ -4085,6 +4278,7 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
       renderTree(tree);
       $('#adminBtn').classList.toggle('hidden', !state.isHost);
       $('#shareTopBtn').classList.remove('hidden');
+      applyRevealUI(tree);
       $('#demoBanner').classList.toggle('hidden', !state.demo);
       startPolling();
 
@@ -4113,13 +4307,15 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
       if (document.hidden || !state.tree) return;
       Store.getTree(state.tree.id, state.adminKey).then(function (t) {
         if (!t || !state.tree) return;
-        if (t.messages.length !== state.tree.messages.length) {
+        if (t.messages.length !== state.tree.messages.length || !!t.revealed !== !!state.tree.revealed) {
           var added = t.messages.filter(function (m) {
             return !state.tree.messages.some(function (x) { return x.id === m.id; });
           });
           state.tree.messages = t.messages;
           state.tree.lit = t.lit;
+          state.tree.revealed = t.revealed;
           renderBalls(state.tree);
+          applyRevealUI(state.tree);
           $('#treeCount').textContent = t.messages.length;
           $('#treeHolder').classList.toggle('lit', t.lit);
           updateLightBtn();
@@ -4161,6 +4357,8 @@ html[data-style="pixel"] .btn-primary::after { display: none; }</style>
     $('#shareBtn').addEventListener('click', openShare);
     $('#shareTopBtn').addEventListener('click', openShare);
     $('#adminBtn').addEventListener('click', openAdmin);
+    $('#hostOpenList').addEventListener('click', openAdmin);
+    $('#hostShareBtn').addEventListener('click', openShare);
     $('#welcomeGo').addEventListener('click', function () {
       closeModal('welcomeModal');
       $('#msgPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
