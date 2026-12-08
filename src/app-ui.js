@@ -276,8 +276,8 @@
   function parseHash() {
     var h = (location.hash || '').replace(/^#/, '');
     if (!h || h === '/') return { name: 'create' };
-    var m = h.match(/^\/t\/([a-z0-9]+)(?:\/a\/([a-z0-9]+))?/i);
-    if (m) return { name: 'tree', id: m[1], key: m[2] || null };
+    var m = h.match(/^\/t\/([a-z0-9]+)(?:\/a\/([a-z0-9]+))?(\/list)?/i);
+    if (m) return { name: m[3] ? 'list' : 'tree', id: m[1], key: m[2] || null };
     return { name: 'create' };
   }
 
@@ -362,7 +362,10 @@
       el.classList.remove('is-hit');
       void el.offsetWidth;
       el.classList.add('is-hit');
-      if (state.isHost) { openAdmin(); return; }
+      if (state.isHost && state.adminKey) {
+        location.hash = '#/t/' + state.tree.id + '/a/' + state.adminKey + '/list';
+        return;
+      }
       openMsgModal(m);
     });
     return el;
@@ -1171,14 +1174,20 @@
       renderCreatePreview();
     }
     if ($('#adminModal').classList.contains('is-open')) renderAdmin();
+    if ($('#viewList').classList.contains('is-active') && listData) renderList();
     if (!silent) toast(state.pixel ? '像素模式 · 复古 8 位' : '卡通模式 · 手绘感');
   }
 
   /* ==================== 路由 ==================== */
   function route() {
     var r = parseHash();
+    if (listTimer) { clearInterval(listTimer); listTimer = null; }
+    listQuery = '';
+    var ls = $('#listSearch'); if (ls) ls.value = '';
     window.scrollTo(0, 0);
-    if (r.name === 'tree') {
+    if (r.name === 'list') {
+      loadList(r.id, r.key);
+    } else if (r.name === 'tree') {
       loadTree(r.id, r.key);
     } else {
       state.tree = null;
@@ -1229,6 +1238,127 @@
     }).catch(function () {
       $('#errorText').textContent = '这棵树可能已经被删除，或者链接里的编号不对。';
       showView('error');
+    });
+  }
+
+  /* ==================== 独立页面：全部留言 ==================== */
+  var listData = null;
+  var listQuery = '';
+  var listTimer = null;
+
+  function loadList(id, key) {
+    stopPolling();
+    if (listTimer) { clearInterval(listTimer); listTimer = null; }
+    if (!key) {
+      $('#errorText').textContent = '这个页面只有树主链接才能打开。';
+      showView('error');
+      return;
+    }
+    showView('list');
+    $('#adminBtn').classList.add('hidden');
+    $('#shareTopBtn').classList.add('hidden');
+    state.adminKey = key;
+    state.isHost = true;
+    $('#listBack').setAttribute('href', '#/t/' + id + '/a/' + key);
+    $('#listGrid').innerHTML = '<div class="empty">正在读取留言…</div>';
+
+    Promise.all([Store.getTree(id, key), Store.adminGet(id, key)])
+      .then(function (res) {
+        var tree = res[0], data = res[1];
+        if (!tree || !tree.isHost) throw new Error('noauth');
+        state.tree = tree;
+        listData = data;
+        $('#listTitle').textContent = tree.hostName + ' 的圣诞树 · 全部留言';
+        document.title = '全部留言 · ' + tree.hostName + ' 的圣诞树';
+        renderList();
+        if (listTimer) clearInterval(listTimer);
+        listTimer = setInterval(function () {
+          if (document.hidden) return;
+          Store.adminGet(id, key).then(function (d) {
+            if (!d) return;
+            if (d.messages.length !== (listData.messages || []).length || !!d.revealed !== !!listData.revealed) {
+              listData = d;
+              renderList();
+            }
+          }).catch(function () { });
+        }, 8000);
+      })
+      .catch(function () {
+        $('#errorText').textContent = '这个页面只有树主链接才能打开，或者这棵树已经不在了。';
+        showView('error');
+      });
+  }
+
+  function renderList() {
+    if (!listData || !state.tree) return;
+    var open = !!listData.revealed;
+    var msgs = (listData.messages || []).slice().sort(function (a, b) { return a.slot - b.slot; });
+    var counts = {};
+    msgs.forEach(function (m) { counts[m.identity] = (counts[m.identity] || 0) + 1; });
+
+    var stats = '<div class="lst"><b>' + msgs.length + '</b><span>条留言</span></div>';
+    stats += open
+      ? '<div class="lst ok"><b>已揭晓</b><span>正文都能看了</span></div>'
+      : '<div class="lst lock"><b>🔒 已封存</b><span>12 月 25 日 00:00 揭晓</span></div>';
+    App.IDENTITIES.forEach(function (it) {
+      if (!counts[it.key]) return;
+      stats += '<div class="lst"><b style="color:' + it.color + '">' + counts[it.key] + '</b><span>' + it.label + '</span></div>';
+    });
+    $('#listStats').innerHTML = stats;
+
+    $('#listSub').textContent = open
+      ? '这里只有你能打开 · 全部 ' + msgs.length + ' 条留言正文都在下面'
+      : '这里只有你能打开 · 12 月 25 日 00:00 前只能看到谁来了、写了多少字';
+
+    $('#listCopy').disabled = !open;
+    $('#listCsv').disabled = !open;
+    $('#listCopy').title = open ? '' : '12 月 25 日 00:00 揭晓后可复制';
+    $('#listCsv').title = open ? '' : '12 月 25 日 00:00 揭晓后可导出';
+
+    var q = listQuery.trim().toLowerCase();
+    var shown = msgs.filter(function (m) {
+      if (!q) return true;
+      return (m.name || '').toLowerCase().indexOf(q) >= 0 || (m.text || '').toLowerCase().indexOf(q) >= 0;
+    });
+
+    if (!msgs.length) {
+      $('#listGrid').innerHTML = '<div class="empty">还没有人留言，把分享链接发出去吧</div>';
+      return;
+    }
+    if (!shown.length) {
+      $('#listGrid').innerHTML = '<div class="empty">没有匹配「' + esc(listQuery) + '」的留言</div>';
+      return;
+    }
+
+    $('#listGrid').innerHTML = shown.map(function (m) {
+      var idt = App.identityOf(m.identity);
+      return '<article class="msg-card">' +
+        '<header>' +
+        '<div class="av">' + App.avatarSVG(m.avatar, state.pixel) + '</div>' +
+        '<div class="who"><div class="nm">' + esc(m.name) +
+        '<span class="badge" style="--c:' + idt.color + '">' + idt.label + '</span></div>' +
+        '<div class="meta">第 ' + (m.slot + 1) + ' 颗球 · ' + fmtTime(m.createdAt) + '</div></div>' +
+        '<div class="cc">' + (m.chars || 0) + ' 字</div>' +
+        '</header>' +
+        '<p class="body">' + (m.locked
+          ? '<span class="lock-tx">🔒 已封存 · 写了 ' + (m.chars || 0) + ' 个字，12 月 25 日 00:00 揭晓</span>'
+          : esc(m.text || '')) + '</p>' +
+        '<footer>' +
+        (m.loc ? '<span>📍 ' + esc(m.loc) + '</span>' : '') +
+        (m.ip ? '<span class="mono">' + esc(m.ip) + '</span>' : '') +
+        '<button class="mini-btn tiny" data-mcopy="' + m.id + '"' + (open ? '' : ' disabled') + '>复制这条</button>' +
+        '</footer>' +
+        '</article>';
+    }).join('');
+
+    $$('#listGrid [data-mcopy]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var mm = (listData.messages || []).filter(function (x) { return x.id === b.dataset.mcopy; })[0];
+        if (!mm) return;
+        copyText('【' + App.identityOf(mm.identity).label + '】' + mm.name + '：' + (mm.text || '')).then(function () {
+          toast('已复制');
+        });
+      });
     });
   }
 
@@ -1288,8 +1418,41 @@
     $('#lightBtn').addEventListener('click', onLight);
     $('#shareBtn').addEventListener('click', openShare);
     $('#shareTopBtn').addEventListener('click', openShare);
-    $('#adminBtn').addEventListener('click', openAdmin);
-    $('#hostOpenList').addEventListener('click', openAdmin);
+    $('#adminBtn').addEventListener('click', function () {
+      if (!state.tree || !state.adminKey) return;
+      location.hash = '#/t/' + state.tree.id + '/a/' + state.adminKey + '/list';
+    });
+    $('#hostOpenList').addEventListener('click', function () {
+      if (!state.tree || !state.adminKey) return;
+      location.hash = '#/t/' + state.tree.id + '/a/' + state.adminKey + '/list';
+    });
+    $('#listSearch').addEventListener('input', function () {
+      listQuery = this.value;
+      renderList();
+    });
+    $('#listCopy').addEventListener('click', function () {
+      if (!listData || !listData.revealed) { toast('留言还没揭晓，12 月 25 日 00:00 之后再来复制'); return; }
+      var lines = listData.messages.slice().sort(function (a, b) { return a.slot - b.slot; }).map(function (m) {
+        return '【' + App.identityOf(m.identity).label + '】' + m.name + '：' + m.text + '（' + fmtTime(m.createdAt) + '）';
+      });
+      copyText(lines.join('\n')).then(function () { toast('已复制全部留言'); });
+    });
+    $('#listCsv').addEventListener('click', function () {
+      if (!listData || !listData.revealed) { toast('留言还没揭晓，12 月 25 日 00:00 之后再来导出'); return; }
+      var rows = [['序号', '名字', '身份', '留言', '挂上时间', '位置编号']];
+      listData.messages.slice().sort(function (a, b) { return a.slot - b.slot; }).forEach(function (m, i) {
+        rows.push([i + 1, m.name, App.identityOf(m.identity).label, m.text, fmtTime(m.createdAt), m.slot + 1]);
+      });
+      var csv = rows.map(function (r) {
+        return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(',');
+      }).join('\r\n');
+      var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (state.tree ? state.tree.hostName : 'tree') + '-留言.csv';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    });
     $('#hostShareBtn').addEventListener('click', openShare);
     $('#welcomeGo').addEventListener('click', function () {
       closeModal('welcomeModal');

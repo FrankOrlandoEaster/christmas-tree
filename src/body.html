@@ -130,6 +130,29 @@
     </div>
   </section>
 
+  <!-- ================= 视图：树主的全部留言（独立页面） ================= -->
+  <section id="viewList" class="view">
+    <div class="list-wrap">
+      <div class="list-head">
+        <a class="mini-btn ghost-back" id="listBack" href="#">← 回到这棵树</a>
+        <div class="list-head-main">
+          <h2 class="list-title" id="listTitle">全部留言</h2>
+          <p class="list-sub" id="listSub">只有拿到树主链接的人能打开这里</p>
+        </div>
+      </div>
+
+      <div class="list-stats" id="listStats"></div>
+
+      <div class="list-tools">
+        <input id="listSearch" class="input" type="text" placeholder="搜索名字或留言内容">
+        <button class="mini-btn" id="listCopy" type="button">复制全部</button>
+        <button class="mini-btn" id="listCsv" type="button">下载 CSV</button>
+      </div>
+
+      <div class="msg-grid" id="listGrid"></div>
+    </div>
+  </section>
+
   <!-- ================= 视图：出错了 ================= -->
   <section id="viewError" class="view">
     <div class="panel" style="max-width:520px;margin:12vh auto;text-align:center">
