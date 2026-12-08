@@ -616,6 +616,7 @@
 
     Store.createTree({ hostName: name, hostAvatar: state.pickedCreate })
       .then(function (r) {
+        try { sessionStorage.setItem('xmas_newHost', '1'); } catch (e) { }
         location.hash = '#/t/' + r.id + '/a/' + r.adminKey;
       })
       .catch(function (e) {
@@ -1194,6 +1195,14 @@
       $('#adminBtn').classList.toggle('hidden', !state.isHost);
       $('#shareTopBtn').classList.remove('hidden');
       applyRevealUI(tree);
+      var isNewHost = false;
+      try {
+        isNewHost = sessionStorage.getItem('xmas_newHost') === '1';
+        if (isNewHost) sessionStorage.removeItem('xmas_newHost');
+      } catch (e) { }
+      if (state.isHost && isNewHost) {
+        toast('树已经种好：这个网址就是树主链接，先收藏或复制保存好', 6000);
+      }
       $('#demoBanner').classList.toggle('hidden', !state.demo);
       startPolling();
 
