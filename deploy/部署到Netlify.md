@@ -29,15 +29,14 @@
 - 路由：`netlify.toml` 把 `/api/*` 转给函数，其余走单页兜底
 - 数据：Supabase 项目 `xmas-tree`，表 `xmas_state`
 
-## 时间锁：留言封存到 12 月 25 日 00:00
+## 时间锁：留言正文只有树主能看到
 
 - 常量在 `netlify/functions/api.js` 与 `server.js` 顶部：
   `REVEAL_AT = Date.parse(process.env.REVEAL_AT || '2026-12-25T00:00:00+08:00')`
-- 未到揭晓时间时：
-  - 公开视图（`GET /api/trees/:id`）**根本不返回 `text` 字段**，只给 `id / name / identity / avatar / slot / createdAt / chars / locked`
-  - 树主视图（`GET /api/trees/:id/admin`）返回 `text: ''`、`locked: true`，另给 `chars`（字数）、`loc`（IP 归属地）、`ip`（掩码，如 `112.45.*.*`）
-  - CSV 导出直接 403
-- 到点后同一批接口自动放开正文，页面靠 1 秒轮询检测到 `revealed` 变化自动重渲染，不用手动刷新
+- **公开视图（`GET /api/trees/:id`）任何时刻都不返回 `text` 字段**，只给 `id / name / identity / avatar / slot / createdAt / chars / locked / hostOnly`。也就是说朋友永远读不到任何人的留言正文，包括 12 月 25 日之后。
+- 树主视图（`GET /api/trees/:id/admin`）在 12 月 25 日 00:00 之前返回 `text: ''`、`locked: true`，另给 `chars`（字数）、`loc`（IP 归属地）、`ip`（掩码）；到点后返回正文。
+- 未到揭晓时间时，树主的 CSV / 复制全部 也直接 403。
+- 页面靠 6 秒轮询检测 `revealed` 变化，到点自动重渲染，不用手动刷新。
 - 想临时提前揭晓：Netlify 环境变量里加 `REVEAL_AT=2026-12-20T00:00:00+08:00` 后重新部署；本地版直接改环境变量即可
 
 ## IP 归属地

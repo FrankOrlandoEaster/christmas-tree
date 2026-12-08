@@ -127,13 +127,12 @@ function publicView(t, isHost) {
     isHost: !!isHost,
     revealed: open,
     revealAt: REVEAL_AT,
-    messages: (t.messages || []).map((m) => open ? {
+    // 正文只给树主：公开视图任何时候都不返回 text
+    messages: (t.messages || []).map((m) => ({
       id: m.id, name: m.name, identity: m.identity, avatar: m.avatar,
-      text: m.text, slot: m.slot, createdAt: m.createdAt, chars: (m.text || '').length
-    } : {
-      id: m.id, name: m.name, identity: m.identity, avatar: m.avatar,
-      slot: m.slot, createdAt: m.createdAt, chars: (m.text || '').length, locked: true
-    })
+      slot: m.slot, createdAt: m.createdAt, chars: (m.text || '').length,
+      locked: true, hostOnly: true
+    }))
   };
 }
 

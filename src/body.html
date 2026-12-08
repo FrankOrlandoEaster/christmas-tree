@@ -52,7 +52,7 @@
       <input id="hostName" class="input" type="text" maxlength="12" placeholder="比如：小林" autocomplete="off">
 
       <button id="createBtn" class="btn btn-primary btn-block" type="button">生成我的圣诞树</button>
-      <p class="tip">生成后你会拿到两个链接：<b>分享链接</b>发给朋友来挂球；<b>树主链接</b>只有你能打开，是一个独立的树主页面，能看到树上挂了多少颗球、谁来了、写了多少字。<b>留言正文会封存到 12 月 25 日 00:00 才揭晓</b>，到时候一起亮起来。</p>
+      <p class="tip">生成后你会拿到两个链接：<b>分享链接</b>发给朋友来挂球；<b>树主链接</b>只有你能打开，是一个独立的树主页面，能看到树上挂了多少颗球、谁来了、写了多少字。<b>留言正文只有树主能看到</b>，朋友永远读不到别人的，你自己的正文会在 <b>12 月 25 日 00:00</b> 对你自己揭晓。</p>
     </div>
 
     </div>
@@ -98,7 +98,7 @@
       </div>
       <div class="host-lock" id="hostLock">
         <div class="host-lock-title">🔒 留言已上锁</div>
-        <div class="host-lock-sub" id="hostLockSub">现在能看到谁来了、写了多少字，正文会在 12 月 25 日 00:00 一起亮起。</div>
+        <div class="host-lock-sub" id="hostLockSub">现在能看到谁来了、写了多少字，正文会在 12 月 25 日 00:00 对你自己亮起，别人永远看不到。</div>
       </div>
       <button id="hostOpenList" class="btn btn-primary btn-block" type="button">查看全部留言</button>
       <button id="hostShareBtn" class="btn btn-ghost btn-block" type="button">把分享链接发给朋友</button>
@@ -123,7 +123,7 @@
         <span>想说的话</span>
         <button id="diceBtn" class="link-btn" type="button">✎ 帮我写一句</button>
       </div>
-      <textarea id="msgText" class="input textarea" maxlength="80" placeholder="写一句祝福吧，会挂在树上给所有人看到…"></textarea>
+      <textarea id="msgText" class="input textarea" maxlength="80" placeholder="写一句祝福吧，只有树主能看到…"></textarea>
       <div class="counter"><span id="charCount">0</span>/80</div>
 
       <button id="sendBtn" class="btn btn-primary btn-block" type="button">挂到圣诞树上</button>

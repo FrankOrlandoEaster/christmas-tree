@@ -362,6 +362,7 @@
       el.classList.remove('is-hit');
       void el.offsetWidth;
       el.classList.add('is-hit');
+      if (state.isHost) { openAdmin(); return; }
       openMsgModal(m);
     });
     return el;
@@ -417,6 +418,13 @@
     function upd() {
       var line = $('#lockLine');
       var days = $('#hostDays');
+      if (!state.isHost) {
+        // 客人：正文永远看不到，只说明归属和树主读到的时间
+        line.classList.remove('hidden');
+        line.innerHTML = '🔒 留言正文只有树主能看到' +
+          (t.revealed ? '' : ' · <b>12 月 25 日 00:00</b> 他才读到');
+        return;
+      }
       if (t.revealed) {
         line.classList.add('hidden');
         $('#hostLock').classList.add('hidden');
@@ -426,7 +434,7 @@
       }
       var txt = countdownText(t.revealAt);
       line.classList.remove('hidden');
-      line.innerHTML = '🔒 留言正文将在 <b>' + txt + '</b> 后揭晓';
+      line.innerHTML = '🔒 留言正文将在 <b>' + txt + '</b> 后揭晓（只有你能看到）';
       if (days) days.textContent = txt;
     }
     upd();
@@ -517,8 +525,8 @@
     badge.textContent = idt.label;
     badge.style.setProperty('--c', idt.color);
     $('#mdText').innerHTML = m.locked
-      ? '<span style="color:var(--ink-3)">🔒 这颗球还封着 · 写了 ' + (m.chars || 0) +
-        ' 个字 · 12 月 25 日 00:00 一起揭晓</span>'
+      ? '<span style="color:var(--ink-3)">🔒 这条留言只有树主能看到 · 写了 ' + (m.chars || 0) +
+        ' 个字' + (state.tree && !state.tree.revealed ? ' · 12 月 25 日 00:00 他才读到' : '') + '</span>'
       : esc(m.text || '');
     $('#mdAvatar').innerHTML = App.avatarSVG(m.avatar, state.pixel);
     $('#mdMeta').textContent = fmtTime(m.createdAt);
